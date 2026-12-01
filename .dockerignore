@@ -1,0 +1,17 @@
+# Files the backend Docker image does not need (keeps the upload to Render small)
+node_modules
+.angular
+dist
+target
+data
+kyc-frontend
+.idea
+.vscode
+.git
+public
+src/app
+src/*.ts
+src/*.html
+src/*.css
+src/*.scss
+src/test

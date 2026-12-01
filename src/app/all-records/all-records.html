@@ -1,0 +1,210 @@
+<div class="records-page">
+
+  <!-- Header -->
+  <div class="page-head">
+    <div>
+      <h1>All KYC Records</h1>
+      <p>Review, verify, reject, edit or delete customer KYC records.</p>
+    </div>
+    <div class="head-actions">
+      <button mat-stroked-button (click)="load()" [disabled]="loading()">
+        <mat-icon>refresh</mat-icon> Refresh
+      </button>
+      <button mat-stroked-button (click)="exportCsv()" [disabled]="loading() || !all().length">
+        <mat-icon>download</mat-icon> Export CSV
+      </button>
+      <a mat-flat-button color="primary" routerLink="/create">
+        <mat-icon>person_add</mat-icon> New KYC
+      </a>
+    </div>
+  </div>
+
+  <!-- Toolbar: search + status filter -->
+  <div class="toolbar">
+    <mat-form-field appearance="outline" class="search-field" subscriptSizing="dynamic">
+      <mat-icon matPrefix>search</mat-icon>
+      <input matInput placeholder="Search by name, ID number, city or mobile"
+             [ngModel]="searchText()" (ngModelChange)="setSearch($event)" />
+      @if (searchText()) {
+        <button matSuffix mat-icon-button aria-label="Clear" (click)="setSearch('')"><mat-icon>close</mat-icon></button>
+      }
+    </mat-form-field>
+
+    <mat-button-toggle-group class="status-toggle" [value]="statusFilter()" (change)="setStatus($event.value)" hideSingleSelectionIndicator>
+      <mat-button-toggle value="ALL">All <span class="count">{{ counts().ALL }}</span></mat-button-toggle>
+      <mat-button-toggle value="PENDING"><span class="dot pending"></span>Pending <span class="count">{{ counts().PENDING }}</span></mat-button-toggle>
+      <mat-button-toggle value="VERIFIED"><span class="dot verified"></span>Verified <span class="count">{{ counts().VERIFIED }}</span></mat-button-toggle>
+      <mat-button-toggle value="REJECTED"><span class="dot rejected"></span>Rejected <span class="count">{{ counts().REJECTED }}</span></mat-button-toggle>
+    </mat-button-toggle-group>
+  </div>
+
+  <!-- Table card -->
+  <div class="table-card">
+
+    @if (loading()) {
+      <div class="state"><mat-spinner diameter="36"></mat-spinner><span>Loading records…</span></div>
+    } @else if (loadError()) {
+      <div class="state error">
+        <mat-icon>cloud_off</mat-icon>
+        <span>{{ loadError() }}</span>
+        <button mat-stroked-button (click)="load()">Try again</button>
+      </div>
+    }
+
+    <div class="table-wrap" [class.hidden]="loading() || loadError()">
+      <table mat-table [dataSource]="dataSource" matSort matSortActive="updatedAt" matSortDirection="desc">
+
+        <ng-container matColumnDef="idNumber">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>ID Number</th>
+          <td mat-cell *matCellDef="let r">
+            <span class="mono" [matTooltip]="'Full ID hidden for privacy'">{{ maskId(r.idNumber) }}</span>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="name">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Customer</th>
+          <td mat-cell *matCellDef="let r">
+            <div class="person">
+              <div class="avatar">{{ initials(r) }}</div>
+              <div>
+                <div class="pname">{{ r.prefix ? r.prefix + ' ' : '' }}{{ fullName(r) }}</div>
+                <div class="psub">{{ r.emailAddress || r.mobileNumber || '—' }}</div>
+              </div>
+            </div>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="idName">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Document</th>
+          <td mat-cell *matCellDef="let r">{{ r.idName }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="city">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>City</th>
+          <td mat-cell *matCellDef="let r">{{ r.city }}<span class="psub">{{ r.state ? ', ' + r.state : '' }}</span></td>
+        </ng-container>
+
+        <ng-container matColumnDef="updatedAt">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Last Updated</th>
+          <td mat-cell *matCellDef="let r" class="nowrap">{{ toDate(r.updatedAt) ? (toDate(r.updatedAt) | date:'d MMM, h:mm a') : '—' }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="status">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Status</th>
+          <td mat-cell *matCellDef="let r">
+            <span class="badge" [class]="'badge ' + statusOf(r).toLowerCase()" [matTooltip]="r.remarks || ''">
+              <mat-icon>{{ statusOf(r) === 'VERIFIED' ? 'verified' : statusOf(r) === 'REJECTED' ? 'cancel' : 'schedule' }}</mat-icon>
+              {{ statusOf(r) }}
+            </span>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef class="actions-col">Actions</th>
+          <td mat-cell *matCellDef="let r" class="actions-col">
+            <button mat-icon-button class="act verify" matTooltip="Verify" [class.slot-hidden]="statusOf(r) === 'VERIFIED'"
+                    [disabled]="statusOf(r) === 'VERIFIED'" (click)="askStatus(r, 'VERIFIED')"><mat-icon>check_circle</mat-icon></button>
+            <button mat-icon-button class="act reject" matTooltip="Reject" [class.slot-hidden]="statusOf(r) === 'REJECTED'"
+                    [disabled]="statusOf(r) === 'REJECTED'" (click)="askStatus(r, 'REJECTED')"><mat-icon>block</mat-icon></button>
+            <button mat-icon-button [matMenuTriggerFor]="more" matTooltip="More"><mat-icon>more_vert</mat-icon></button>
+            <mat-menu #more="matMenu" xPosition="before">
+              <button mat-menu-item (click)="view(r)"><mat-icon>visibility</mat-icon> View details</button>
+              <button mat-menu-item (click)="edit(r)"><mat-icon>edit</mat-icon> Edit</button>
+              <mat-divider></mat-divider>
+              <button mat-menu-item class="danger-item" (click)="askDelete(r)"><mat-icon>delete</mat-icon> Delete</button>
+            </mat-menu>
+          </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+        <tr mat-row *matRowDef="let row; columns: displayedColumns" (dblclick)="view(row)"></tr>
+
+        <tr class="mat-row" *matNoDataRow>
+          <td class="mat-cell empty" [attr.colspan]="displayedColumns.length">
+            <mat-icon>inbox</mat-icon>
+            <div>{{ all().length ? 'No records match your search or filter.' : 'No KYC records yet. Create the first one!' }}</div>
+          </td>
+        </tr>
+      </table>
+
+      <mat-paginator [pageSizeOptions]="[5, 10, 25]" [pageSize]="10" showFirstLastButtons></mat-paginator>
+    </div>
+  </div>
+</div>
+
+<!-- ============ View details dialog ============ -->
+<ng-template #viewDialog>
+  <h2 mat-dialog-title class="dlg-title">
+    <mat-icon>badge</mat-icon> KYC Details
+    <span class="badge" [class]="'badge ' + statusOf(selected).toLowerCase()">{{ statusOf(selected) }}</span>
+  </h2>
+  <mat-dialog-content>
+    @if (selected.remarks) {
+      <div class="remark-box"><mat-icon>info</mat-icon><span><b>Remarks:</b> {{ selected.remarks }}</span></div>
+    }
+    <div class="detail-grid">
+      <div><span>ID Number</span><b>{{ selected.idNumber }}</b></div>
+      <div><span>Client Type</span><b>{{ selected.clientType }}</b></div>
+      <div><span>ID Type</span><b>{{ selected.idType }}</b></div>
+      <div><span>ID Name</span><b>{{ selected.idName }}</b></div>
+      <div class="full"><span>Full Name</span><b>{{ selected.prefix }} {{ fullName(selected) }}</b></div>
+      <div><span>Gender</span><b>{{ selected.gender || '—' }}</b></div>
+      <div><span>Date of Birth</span><b>{{ selected.dateOfBirth ? (toDate(selected.dateOfBirth) | date:'mediumDate') : '—' }}</b></div>
+      <div><span>Mobile</span><b>{{ selected.mobileNumber || '—' }}</b></div>
+      <div><span>Email</span><b>{{ selected.emailAddress || '—' }}</b></div>
+      <div class="full"><span>Address</span><b>{{ selected.addressLine1 }}, {{ selected.city }}, {{ selected.state }} - {{ selected.pinCode }}, {{ selected.country }}</b></div>
+      <div><span>Created</span><b>{{ toDate(selected.createdAt) ? (toDate(selected.createdAt) | date:'d MMM y, h:mm a') : '—' }}</b></div>
+      <div><span>Last Updated</span><b>{{ toDate(selected.updatedAt) ? (toDate(selected.updatedAt) | date:'d MMM y, h:mm a') : '—' }}</b></div>
+    </div>
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button mat-button mat-dialog-close>Close</button>
+    <button mat-stroked-button mat-dialog-close (click)="edit(selected)"><mat-icon>edit</mat-icon> Edit</button>
+  </mat-dialog-actions>
+</ng-template>
+
+<!-- ============ Verify / Reject dialog ============ -->
+<ng-template #statusDialog let-ref="dialogRef">
+  <h2 mat-dialog-title class="dlg-title">
+    @if (pendingAction === 'VERIFIED') {
+      <mat-icon class="ok">verified</mat-icon> Verify KYC
+    } @else {
+      <mat-icon class="bad">block</mat-icon> Reject KYC
+    }
+  </h2>
+  <mat-dialog-content>
+    <p class="dlg-text">
+      {{ pendingAction === 'VERIFIED' ? 'Mark this KYC as verified?' : 'Reject this KYC?' }}<br>
+      <b>{{ fullName(selected) }}</b> · {{ selected.idName }} · <span class="mono">{{ maskId(selected.idNumber) }}</span>
+    </p>
+    <mat-form-field appearance="outline" class="full-width">
+      <mat-label>{{ pendingAction === 'REJECTED' ? 'Reason for rejection (required)' : 'Remarks (optional)' }}</mat-label>
+      <textarea matInput rows="3" [(ngModel)]="remarks"
+                [placeholder]="pendingAction === 'REJECTED' ? 'e.g. Address proof does not match' : 'e.g. Documents checked in person'"></textarea>
+    </mat-form-field>
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button mat-button mat-dialog-close [disabled]="busy()">Cancel</button>
+    <button mat-flat-button [class]="pendingAction === 'VERIFIED' ? 'btn-verify' : 'btn-reject'"
+            [disabled]="busy()" (click)="confirmStatus(ref)">
+      {{ busy() ? 'Saving…' : (pendingAction === 'VERIFIED' ? 'Verify' : 'Reject') }}
+    </button>
+  </mat-dialog-actions>
+</ng-template>
+
+<!-- ============ Delete dialog ============ -->
+<ng-template #deleteDialog let-ref="dialogRef">
+  <h2 mat-dialog-title class="dlg-title"><mat-icon class="bad">delete</mat-icon> Delete KYC record?</h2>
+  <mat-dialog-content>
+    <p class="dlg-text">
+      This permanently removes the KYC record of <b>{{ fullName(selected) }}</b>
+      (<span class="mono">{{ maskId(selected.idNumber) }}</span>). This cannot be undone.
+    </p>
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button mat-button mat-dialog-close [disabled]="busy()">Cancel</button>
+    <button mat-flat-button class="btn-reject" [disabled]="busy()" (click)="confirmDelete(ref)">
+      {{ busy() ? 'Deleting…' : 'Delete' }}
+    </button>
+  </mat-dialog-actions>
+</ng-template>

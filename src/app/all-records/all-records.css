@@ -1,0 +1,103 @@
+/* ======================================
+   All KYC Records – table page
+   ====================================== */
+
+.records-page { display: flex; flex-direction: column; gap: 18px; }
+
+.page-head {
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+}
+.page-head h1 { margin: 0 0 4px; font-size: 24px; font-weight: 700; color: var(--text-primary); letter-spacing: -0.02em; }
+.page-head p  { margin: 0; color: var(--text-secondary); font-size: 14px; }
+.head-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.head-actions mat-icon { margin-right: 4px; }
+
+/* Toolbar */
+.toolbar { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+.search-field { flex: 1; min-width: 260px; }
+.search-field mat-icon[matPrefix] { margin: 0 6px 0 10px; color: var(--text-muted); }
+.status-toggle { background: var(--surface-2); border-radius: 10px; }
+.status-toggle .count {
+  margin-left: 6px; background: var(--surface); border-radius: 10px; padding: 1px 8px;
+  font-size: 12px; font-weight: 600; color: var(--text-secondary);
+}
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+.dot.pending  { background: var(--warning); }
+.dot.verified { background: var(--success); }
+.dot.rejected { background: var(--danger); }
+
+/* Table card */
+.table-card {
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: 14px;
+  box-shadow: var(--shadow-sm); overflow: hidden;
+}
+.table-wrap { overflow-x: auto; }
+.table-wrap.hidden { display: none; }
+table { width: 100%; }
+
+th.mat-mdc-header-cell {
+  background: #F8FAFC; color: var(--text-secondary); font-weight: 600; font-size: 12px;
+  text-transform: uppercase; letter-spacing: 0.04em;
+}
+tr.mat-mdc-row:hover td { background: #F8FAFF; }
+td.mat-mdc-cell { font-size: 14px; color: var(--text-primary); }
+
+.mono { font-family: 'Consolas', 'Courier New', monospace; letter-spacing: 0.04em; font-size: 13px; }
+
+.person { display: flex; align-items: center; gap: 12px; padding: 6px 0; }
+.avatar {
+  width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0;
+  background: var(--primary-light); color: var(--primary);
+  display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px;
+}
+.pname { font-weight: 600; }
+.psub  { font-size: 12px; color: var(--text-muted); }
+
+/* Status badges */
+.badge {
+  display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px 3px 6px; border-radius: 999px;
+  font-size: 11.5px; font-weight: 700; letter-spacing: 0.04em; white-space: nowrap;
+}
+.badge mat-icon { font-size: 15px; width: 15px; height: 15px; }
+.badge.pending  { background: var(--warning-light); color: var(--warning); }
+.badge.verified { background: var(--success-light); color: var(--success); }
+.badge.rejected { background: var(--danger-light);  color: var(--danger); }
+
+.actions-col { text-align: right; white-space: nowrap; width: 150px; }
+.act.verify mat-icon { color: var(--success); }
+.act.reject mat-icon { color: var(--danger); }
+.danger-item, .danger-item mat-icon { color: var(--danger) !important; }
+
+/* Loading / error / empty states */
+.state {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 12px; padding: 56px 16px; color: var(--text-secondary);
+}
+.state.error mat-icon { font-size: 40px; width: 40px; height: 40px; color: var(--danger); }
+td.empty { text-align: center; padding: 48px 16px !important; color: var(--text-muted); }
+td.empty mat-icon { font-size: 40px; width: 40px; height: 40px; margin-bottom: 8px; }
+
+/* Dialogs */
+.dlg-title { display: flex; align-items: center; gap: 10px; }
+.dlg-title .badge { margin-left: auto; }
+.dlg-title mat-icon.ok  { color: var(--success); }
+.dlg-title mat-icon.bad { color: var(--danger); }
+.dlg-text { margin: 0 0 16px; color: var(--text-secondary); line-height: 1.6; }
+.full-width { width: 100%; }
+.btn-verify { background: var(--success) !important; color: #fff !important; }
+.btn-reject { background: var(--danger) !important;  color: #fff !important; }
+
+.remark-box {
+  display: flex; gap: 8px; align-items: flex-start; background: var(--danger-light); color: var(--danger);
+  border-radius: 8px; padding: 10px 12px; margin-bottom: 16px; font-size: 13px;
+}
+.remark-box mat-icon { font-size: 18px; width: 18px; height: 18px; }
+
+.detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 24px; }
+.detail-grid > div { display: flex; flex-direction: column; gap: 2px; }
+.detail-grid .full { grid-column: 1 / -1; }
+.detail-grid span { font-size: 11.5px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.detail-grid b { font-size: 14px; font-weight: 600; color: var(--text-primary); }
+
+.nowrap { white-space: nowrap; }
+.act.slot-hidden { visibility: hidden; }
